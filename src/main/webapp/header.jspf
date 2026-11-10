@@ -27,6 +27,7 @@
   .site-header .sh-brand span { color: #f2b134; }
   .site-header .sh-brand:focus-visible,
   .site-header .sh-nav a:focus-visible,
+  .site-header .sh-profile:focus-visible,
   .site-header .sh-logout:focus-visible,
   .site-header .sh-burger:focus-visible { outline: 2px solid #f2b134; outline-offset: 3px; border-radius: 6px; }
 
@@ -46,6 +47,13 @@
     border: 1px solid rgba(242, 177, 52, .45);
     padding: 4px 12px; border-radius: 99px; font-size: 14px; font-weight: 600; white-space: nowrap;
   }
+  .site-header .sh-profile {
+    display: flex; align-items: center; gap: 10px; margin: 0;
+    color: #fff; text-decoration: none; padding: 4px 10px 4px 4px; border-radius: 99px;
+    border: 1px solid transparent; transition: background .15s, border-color .15s;
+  }
+  .site-header .sh-profile:hover { background: rgba(255, 255, 255, .08); text-decoration: none; }
+  .site-header .sh-profile.active { border-color: rgba(242, 177, 52, .6); background: rgba(255, 255, 255, .06); }
   .site-header .sh-avatar {
     width: 36px; height: 36px; border-radius: 50%; flex: none;
     display: grid; place-items: center;
@@ -112,17 +120,21 @@
               <fmt:formatNumber value="${sessionScope.user.solde}" minFractionDigits="3" maxFractionDigits="3" /> DT
             </span>
           </c:if>
-          <span class="sh-avatar" aria-hidden="true"><c:out value="${initiales}" /></span>
-          <div class="sh-who">
-            <strong><c:out value="${sessionScope.user.prenom}" /> <c:out value="${sessionScope.user.nom}" /></strong>
-            <small>
-              <c:choose>
-                <c:when test="${sessionScope.user.role == 'ETUDIANT'}">Étudiant</c:when>
-                <c:when test="${sessionScope.user.role == 'AGENT'}">Agent du guichet</c:when>
-                <c:otherwise>Responsable</c:otherwise>
-              </c:choose>
-            </small>
-          </div>
+          <a class="sh-profile ${uri.endsWith('/compte') ? 'active' : ''}" href="${ctx}/compte"
+             title="Paramètres du compte" aria-current="${uri.endsWith('/compte') ? 'page' : 'false'}">
+            <span class="sh-avatar" aria-hidden="true"><c:out value="${initiales}" /></span>
+            <span class="sh-who">
+              <strong><c:out value="${sessionScope.user.prenom}" /> <c:out value="${sessionScope.user.nom}" /></strong>
+              <small>
+                <c:choose>
+                  <c:when test="${sessionScope.user.role == 'ETUDIANT'}">Étudiant</c:when>
+                  <c:when test="${sessionScope.user.role == 'AGENT'}">Agent du guichet</c:when>
+                  <c:otherwise>Responsable</c:otherwise>
+                </c:choose>
+                · Mon compte
+              </small>
+            </span>
+          </a>
           <a class="sh-logout" href="${ctx}/logout">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             Déconnexion

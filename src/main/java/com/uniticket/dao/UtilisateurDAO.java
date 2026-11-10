@@ -66,4 +66,31 @@ public class UtilisateurDAO {
         u.setSolde(rs.getDouble("solde"));
         return u;
     }
+    /** Met à jour le prénom et le nom. */
+    public boolean modifierProfil(int id, String prenom, String nom) throws SQLException {
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement ps = c.prepareStatement("UPDATE utilisateur SET prenom=?, nom=? WHERE id=?")) {
+            ps.setString(1, prenom);
+            ps.setString(2, nom);
+            ps.setInt(3, id);
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /** Change le mot de passe si l'ancien est correct. Retourne false si l'ancien est faux. */
+    public boolean changerMotDePasse(int id, String ancien, String nouveau) throws SQLException {
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                 "UPDATE utilisateur SET mot_de_passe=? WHERE id=? AND mot_de_passe=?")) {
+            ps.setString(1, hasher(nouveau));
+            ps.setInt(2, id);
+            ps.setString(3, hasher(ancien));
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /** À adapter : doit appliquer le même traitement que la connexion (ici, mot de passe en clair). */
+    private static String hasher(String mdp) {
+        return mdp;
+    }
 }
