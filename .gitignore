@@ -1,0 +1,15 @@
+# Eclipse
+.metadata/
+.settings/
+*.launch
+
+# Java compiled files
+*.class
+bin/
+build/
+
+# Logs
+*.log
+
+# Sensitive configuration
+.env
