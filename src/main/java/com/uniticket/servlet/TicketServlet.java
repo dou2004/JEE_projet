@@ -8,7 +8,7 @@ import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.sql.SQLException;
 
-/** GET : mes tickets (étudiant) ou tous les tickets (agent/responsable). POST : réserver (étudiant). */
+/** GET : mes tickets (étudiant) ou tous les tickets (agent/responsable). POST : réserver (étudiant, sans débit). */
 @WebServlet("/tickets")
 public class TicketServlet extends HttpServlet {
     private final TicketDAO dao = new TicketDAO();
@@ -23,10 +23,10 @@ public class TicketServlet extends HttpServlet {
         Utilisateur u = user(req);
         if (u == null) { resp.sendRedirect(req.getContextPath() + "/login"); return; }
         try {
-            dao.annulerExpires(); // tickets dont le jour de réservation est dépassé -> annulés + remboursés
+            dao.expirerTickets(); // tickets dont la date de retrait est dépassée -> EXPIRE (aucun débit)
             if ("ETUDIANT".equals(u.getRole())) {
                 req.setAttribute("tickets", dao.listerParEtudiant(u.getId()));
-                // le solde peut avoir changé après un remboursement
+                // le solde peut avoir changé (paiement au guichet, recharge)
                 Utilisateur frais = new com.uniticket.dao.UtilisateurDAO().trouverParId(u.getId());
                 if (frais != null) req.getSession().setAttribute("user", frais);
             } else {
@@ -44,10 +44,9 @@ public class TicketServlet extends HttpServlet {
         if (u == null || !"ETUDIANT".equals(u.getRole())) { resp.sendError(403); return; }
         try {
             String code = dao.reserver(u.getId(), Integer.parseInt(req.getParameter("menuId")));
-            req.getSession().setAttribute("message", "Ticket réservé : " + code);
-            Utilisateur frais = new com.uniticket.dao.UtilisateurDAO().trouverParId(u.getId());
-            if (frais != null) req.getSession().setAttribute("user", frais);
-        } catch (SQLException e) {
+            req.getSession().setAttribute("message",
+                "Ticket réservé : " + code + ". Aucun montant n'est débité maintenant : le repas sera payé au guichet, lors du scan du QR code.");
+        } catch (SQLException | NumberFormatException e) {
             req.getSession().setAttribute("erreur", e.getMessage());
         }
         resp.sendRedirect(req.getContextPath() + "/tickets");

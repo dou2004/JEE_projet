@@ -43,6 +43,23 @@ public class MenuDAO {
         }
     }
 
+    /** Comme ajouter(), mais retourne l'id du menu créé (nécessaire pour nommer sa photo). */
+    public int ajouterEtRetournerId(Menu m) throws SQLException {
+        String sql = "INSERT INTO menu (date_menu,type_repas,description,prix,quota) VALUES (?,?,?,?,?)";
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setDate(1, m.getDateMenu());
+            ps.setString(2, m.getTypeRepas());
+            ps.setString(3, m.getDescription());
+            ps.setDouble(4, m.getPrix());
+            ps.setInt(5, m.getQuota());
+            ps.executeUpdate();
+            try (ResultSet k = ps.getGeneratedKeys()) {
+                return k.next() ? k.getInt(1) : 0;
+            }
+        }
+    }
+
     public void modifier(Menu m) throws SQLException {
         String sql = "UPDATE menu SET date_menu=?, type_repas=?, description=?, prix=?, quota=? WHERE id=?";
         try (Connection c = DBConnection.getConnection();

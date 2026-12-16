@@ -1,7 +1,7 @@
 package com.uniticket.servlet;
 
 import com.uniticket.dao.TicketDAO;
-import com.uniticket.model.Ticket;
+import com.uniticket.model.ScanResult;
 import com.uniticket.model.Utilisateur;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -10,9 +10,10 @@ import java.io.IOException;
 import java.sql.SQLException;
 
 /**
- * Validation des tickets (agent du guichet / responsable).
- * - GET  : page de validation (scanner QR, saisie, liste des tickets en attente)
- * - POST : valide un ticket. Avec ajax=1, répond en JSON (sans recharger la page).
+ * Scan / validation des tickets (agent du guichet / responsable).
+ * Le débit du repas a lieu ici, au scan, dans TicketDAO.scanner (transaction unique).
+ * - GET  : page de validation (scanner QR, saisie, liste des tickets du jour en attente)
+ * - POST : scanne un ticket. Avec ajax=1, répond en JSON (sans recharger la page).
  */
 @WebServlet("/valider")
 public class ValidationServlet extends HttpServlet {
@@ -30,8 +31,8 @@ public class ValidationServlet extends HttpServlet {
         if (u == null) { resp.sendRedirect(req.getContextPath() + "/login"); return; }
         if ("ETUDIANT".equals(u.getRole())) { resp.sendError(403); return; }
         try {
-            dao.annulerExpires();
-            req.setAttribute("enAttente", dao.listerParStatut("RESERVE"));
+            dao.expirerTickets();
+            req.setAttribute("enAttente", dao.listerAValiderAujourdhui());
         } catch (SQLException e) {
             throw new ServletException(e);
         }
@@ -48,47 +49,35 @@ public class ValidationServlet extends HttpServlet {
         boolean ajax = "1".equals(req.getParameter("ajax"));
 
         try {
-            dao.annulerExpires(); // un ticket périmé devient "annulé"
-            Ticket t = code.isEmpty() ? null : dao.trouverParCode(code);
-            boolean ok = false;
-            String message;
-
-            if (t == null) {
-                message = "Aucun ticket ne correspond à ce code.";
-            } else if ("VALIDE".equals(t.getStatut())) {
-                message = "Ce ticket a déjà été utilisé.";
-            } else if ("ANNULE".equals(t.getStatut())) {
-                message = "Ce ticket a été annulé.";
-            } else if (dao.valider(code)) {
-                ok = true;
-                message = "Ticket validé.";
-            } else {
-                message = "Ce ticket a déjà été utilisé."; // validé entre-temps par un autre agent
-            }
+            dao.expirerTickets();
+            ScanResult r = dao.scanner(code, u.getId()); // rôle revérifié en base + débit transactionnel
 
             if (ajax) {
                 resp.setContentType("application/json;charset=UTF-8");
                 resp.setHeader("Cache-Control", "no-store");
                 StringBuilder json = new StringBuilder("{");
-                json.append("\"ok\":").append(ok);
-                json.append(",\"message\":\"").append(esc(message)).append("\"");
+                json.append("\"ok\":").append(r.isOk());
+                json.append(",\"statut\":\"").append(r.getStatut().name()).append("\"");
+                json.append(",\"message\":\"").append(esc(r.getMessage())).append("\"");
                 json.append(",\"code\":\"").append(esc(code)).append("\"");
-                if (t != null) {
-                    json.append(",\"etudiant\":\"").append(esc(t.getEtudiantNom())).append("\"");
-                    json.append(",\"menu\":\"").append(esc(t.getMenuDescription())).append("\"");
+                if (r.getEtudiantNom() != null) {
+                    json.append(",\"etudiant\":\"").append(esc(r.getEtudiantNom())).append("\"");
+                    json.append(",\"menu\":\"").append(esc(r.getMenuDescription())).append("\"");
                 }
+                if (r.getMontant() != null) json.append(",\"montant\":\"").append(r.getMontant().toPlainString()).append("\"");
+                if (r.getManquant() != null) json.append(",\"manquant\":\"").append(r.getManquant().toPlainString()).append("\"");
                 json.append("}");
                 resp.getWriter().write(json.toString());
                 return;
             }
 
             // Mode classique (sans JavaScript)
-            if (ok) {
-                req.setAttribute("message", "Ticket " + code + " validé.");
+            if (r.isOk()) {
+                req.setAttribute("message", "Ticket " + code + " validé. " + r.getMessage());
             } else {
-                req.setAttribute("erreur", message);
+                req.setAttribute("erreur", r.getMessage());
             }
-            req.setAttribute("enAttente", dao.listerParStatut("RESERVE"));
+            req.setAttribute("enAttente", dao.listerAValiderAujourdhui());
             req.getRequestDispatcher("/valider.jsp").forward(req, resp);
 
         } catch (SQLException e) {

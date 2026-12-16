@@ -5,7 +5,10 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DBConnection {
-    private static final String URL = "jdbc:mysql://localhost:3306/uniticket?useSSL=false&serverTimezone=UTC&characterEncoding=UTF-8";
+
+    private static final String URL =
+        "jdbc:mysql://127.0.0.1:3306/uniticket?useSSL=false&serverTimezone=UTC&characterEncoding=UTF-8";
+
     private static final String USER = "root";
     private static final String PASSWORD = "";
 
@@ -15,6 +18,7 @@ public class DBConnection {
         } catch (ClassNotFoundException e) {
             throw new SQLException("Driver MySQL introuvable", e);
         }
+
         return DriverManager.getConnection(URL, USER, PASSWORD);
     }
 }
