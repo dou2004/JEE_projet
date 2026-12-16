@@ -1,0 +1,263 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%--
+  Tableau des repas : navigation semaine / jour + cartes regroupées par type de repas.
+  Partagé par home.jsp et menus.jsp. Lit l'attribut "menus" (liste triée par date).
+  Variable facultative : boardManage = true affiche Modifier / Supprimer (page Menus, responsable).
+  Photos : si le fichier images/menus/<id>.jpg existe, il est affiché ; sinon, un visuel par défaut.
+--%>
+<c:choose>
+  <c:when test="${empty menus}">
+    <div class="empty">
+      <h2>Aucun menu à venir</h2>
+      <c:choose>
+        <c:when test="${user.role == 'RESPONSABLE'}">
+          <p>Publiez le premier menu pour que les étudiants puissent réserver.</p>
+          <a class="btn btn-primary" href="${pageContext.request.contextPath}/menus?action=nouveau">Ajouter un menu</a>
+        </c:when>
+        <c:otherwise><p>Revenez plus tard : les menus sont publiés par le responsable.</p></c:otherwise>
+      </c:choose>
+    </div>
+  </c:when>
+
+  <c:otherwise>
+    <div class="weekbar" id="weekbar" hidden>
+      <button type="button" class="wk-btn" id="wkPrev" aria-label="Semaine précédente">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg><span>Précédente</span>
+      </button>
+      <div class="wk-title" aria-live="polite"><strong id="wkLabel"></strong><small id="wkSub"></small></div>
+      <button type="button" class="wk-btn" id="wkNext" aria-label="Semaine suivante">
+        <span>Suivante</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+    <div class="daytabs" id="daytabs" role="tablist" aria-label="Jours de la semaine" hidden></div>
+
+    <div id="days">
+    <c:forEach var="m" items="${menus}" varStatus="vs">
+      <fmt:formatDate value="${m.dateMenu}" pattern="yyyy-MM-dd" var="dKey" />
+      <c:if test="${dKey != prevKey}">
+        <c:if test="${not vs.first}"></div></section></c:if>
+        <fmt:formatDate value="${m.dateMenu}" pattern="EEE" var="dWd" />
+        <fmt:formatDate value="${m.dateMenu}" pattern="d" var="dNum" />
+        <fmt:formatDate value="${m.dateMenu}" pattern="MMM" var="dMon" />
+        <section class="day-block" role="tabpanel" data-date="${dKey}" data-wd="${dWd}" data-num="${dNum}" data-mon="${dMon}">
+          <p class="day-title"><fmt:formatDate value="${m.dateMenu}" pattern="EEEE d MMMM yyyy" /></p>
+          <div class="meals">
+      </c:if>
+      <c:set var="prevKey" value="${dKey}" />
+
+      <c:set var="complet" value="${m.quota <= 0}" />
+      <%-- Photo du repas : stockage externe (PhotoStorage). photoVersion = 0 s'il n'y a pas de photo. --%>
+      <%
+        com.uniticket.model.Menu mPhoto = (com.uniticket.model.Menu) pageContext.getAttribute("m");
+        pageContext.setAttribute("photoVersion", com.uniticket.util.PhotoStorage.version(mPhoto.getId()));
+      %>
+      <article class="meal ${m.typeRepas} ${complet ? 'sold-out' : ''}" data-type="${m.typeRepas}">
+        <div class="meal-visual">
+          <c:if test="${photoVersion > 0}">
+            <img src="${pageContext.request.contextPath}/menu-photo?id=${m.id}&amp;v=${photoVersion}" alt="<c:out value='${m.description}' />" loading="lazy" onerror="this.remove()">
+          </c:if>
+          <span class="badge ${m.typeRepas}">
+            <c:choose><c:when test="${m.typeRepas == 'DEJEUNER'}">Déjeuner</c:when><c:otherwise>Dîner</c:otherwise></c:choose>
+          </span>
+          <c:choose>
+            <c:when test="${m.typeRepas == 'DEJEUNER'}">
+              <svg class="fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>
+            </c:when>
+            <c:otherwise>
+              <svg class="fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            </c:otherwise>
+          </c:choose>
+          <span class="price"><fmt:formatNumber value="${m.prix}" minFractionDigits="3" maxFractionDigits="3" /> DT</span>
+        </div>
+
+        <div class="meal-body">
+          <h3><c:out value="${m.description}" /></h3>
+          <c:choose>
+            <c:when test="${complet}"><span class="avail">Complet</span></c:when>
+            <c:otherwise><span class="avail">${m.quota} places</span></c:otherwise>
+          </c:choose>
+        </div>
+
+        <c:if test="${user.role == 'ETUDIANT' || (user.role == 'RESPONSABLE' && boardManage)}">
+          <div class="meal-foot">
+            <c:if test="${user.role == 'ETUDIANT'}">
+              <c:choose>
+                <c:when test="${complet}">
+                  <button class="btn btn-light btn-block" type="button" disabled>Indisponible</button>
+                </c:when>
+                <c:otherwise>
+                  <form class="reserve" action="${pageContext.request.contextPath}/tickets" method="post">
+                    <input type="hidden" name="menuId" value="${m.id}">
+                    <button class="btn btn-primary" type="submit">Réserver</button>
+                  </form>
+                </c:otherwise>
+              </c:choose>
+            </c:if>
+            <c:if test="${user.role == 'RESPONSABLE' && boardManage}">
+              <a class="btn btn-light btn-sm" href="${pageContext.request.contextPath}/menus?action=modifier&amp;id=${m.id}">Modifier</a>
+              <a class="btn btn-danger btn-sm" href="${pageContext.request.contextPath}/menus?action=supprimer&amp;id=${m.id}"
+                 onclick="return confirm('Supprimer ce menu ? Les tickets réservés pour ce menu seront aussi supprimés.')">Supprimer</a>
+            </c:if>
+          </div>
+        </c:if>
+      </article>
+    </c:forEach>
+    </div></section>
+    </div>
+
+    <script>
+      (function () {
+        /* ---------- Réserver : anti double-clic (comportement d'origine) ---------- */
+        var forms = document.querySelectorAll('form.reserve');
+        for (var i = 0; i < forms.length; i++) {
+          forms[i].addEventListener('submit', function () {
+            var b = this.querySelector('button');
+            b.disabled = true;
+            b.textContent = 'Réservation...';
+          });
+        }
+        window.addEventListener('pageshow', function () {
+          var bs = document.querySelectorAll('form.reserve button');
+          for (var i = 0; i < bs.length; i++) { bs[i].disabled = false; bs[i].textContent = 'Réserver'; }
+        });
+
+        var blocks = document.querySelectorAll('.day-block');
+        var weekbar = document.getElementById('weekbar');
+        var tabsEl = document.getElementById('daytabs');
+        if (!blocks.length || !weekbar) { return; }
+
+        /* ---------- Regroupement des repas d'un jour par catégorie (Déjeuner / Dîner) ---------- */
+        var GROUPS = [['DEJEUNER', 'Déjeuner'], ['DINER', 'Dîner']];
+        for (var d = 0; d < blocks.length; d++) {
+          var grid = blocks[d].querySelector('.meals');
+          var cards = Array.prototype.slice.call(grid.children);
+          var wrap = document.createElement('div');
+          for (var g = 0; g < GROUPS.length; g++) {
+            var inGroup = cards.filter(function (c) {
+              var t = c.getAttribute('data-type');
+              return GROUPS[g][0] === 'DEJEUNER' ? t === 'DEJEUNER' : t !== 'DEJEUNER';
+            });
+            if (!inGroup.length) { continue; }
+            var sec = document.createElement('div');
+            sec.className = 'meal-group';
+            var title = document.createElement('p');
+            title.className = 'group-title ' + GROUPS[g][0];
+            title.textContent = GROUPS[g][1];
+            var cnt = document.createElement('span');
+            cnt.textContent = inGroup.length + (inGroup.length > 1 ? ' plats' : ' plat');
+            title.appendChild(cnt);
+            var list = document.createElement('div');
+            list.className = 'meals';
+            inGroup.forEach(function (c) { list.appendChild(c); });
+            sec.appendChild(title);
+            sec.appendChild(list);
+            wrap.appendChild(sec);
+          }
+          grid.parentNode.replaceChild(wrap, grid);
+        }
+
+        /* ---------- Navigation semaine / jour ---------- */
+        function parse(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+        function key(d) {
+          var m = d.getMonth() + 1, j = d.getDate();
+          return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (j < 10 ? '0' : '') + j;
+        }
+        function monday(d) {
+          var r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+          r.setDate(r.getDate() - ((r.getDay() + 6) % 7));
+          return r;
+        }
+        function fmt(d, o) { return d.toLocaleDateString('fr-FR', o); }
+
+        var weeks = [], byWeek = {};
+        for (var i = 0; i < blocks.length; i++) {
+          var mk = key(monday(parse(blocks[i].getAttribute('data-date'))));
+          if (!byWeek[mk]) { byWeek[mk] = { start: parse(mk), blocks: [] }; weeks.push(byWeek[mk]); }
+          byWeek[mk].blocks.push(blocks[i]);
+        }
+        weeks.sort(function (a, b) { return a.start - b.start; });
+
+        var todayKey = key(new Date());
+        var wi = 0, activeKey = null;
+        outer:
+        for (var w = 0; w < weeks.length; w++) {
+          for (var b = 0; b < weeks[w].blocks.length; b++) {
+            if (weeks[w].blocks[b].getAttribute('data-date') >= todayKey) { wi = w; activeKey = weeks[w].blocks[b].getAttribute('data-date'); break outer; }
+          }
+        }
+
+        var prev = document.getElementById('wkPrev');
+        var next = document.getElementById('wkNext');
+        var label = document.getElementById('wkLabel');
+        var sub = document.getElementById('wkSub');
+
+        function showDay(k) {
+          activeKey = k;
+          for (var i = 0; i < blocks.length; i++) {
+            var on = blocks[i].getAttribute('data-date') === k;
+            blocks[i].hidden = !on;
+            blocks[i].classList.toggle('is-today', on && k === todayKey);
+          }
+          var tabs = tabsEl.querySelectorAll('.daytab');
+          for (var t = 0; t < tabs.length; t++) {
+            var sel = tabs[t].getAttribute('data-date') === k;
+            tabs[t].setAttribute('aria-selected', sel ? 'true' : 'false');
+            tabs[t].tabIndex = sel ? 0 : -1;
+          }
+        }
+
+        function showWeek(idx, preferKey) {
+          wi = idx;
+          var wk = weeks[wi];
+          var end = new Date(wk.start.getFullYear(), wk.start.getMonth(), wk.start.getDate() + 6);
+          label.textContent = 'Semaine du ' + fmt(wk.start, { day: 'numeric', month: 'long' }) + ' au ' + fmt(end, { day: 'numeric', month: 'long' });
+          sub.textContent = (todayKey >= key(wk.start) && todayKey <= key(end)) ? 'Cette semaine' : ' ';
+          prev.disabled = wi === 0;
+          next.disabled = wi === weeks.length - 1;
+
+          tabsEl.innerHTML = '';
+          var first = null, chosen = null;
+          for (var i = 0; i < wk.blocks.length; i++) {
+            var bl = wk.blocks[i];
+            var k = bl.getAttribute('data-date');
+            var n = bl.querySelectorAll('.meal').length;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'daytab' + (k === todayKey ? ' today' : '');
+            btn.setAttribute('role', 'tab');
+            btn.setAttribute('data-date', k);
+            btn.innerHTML = '<span class="dt-wd"></span><span class="dt-num"></span><span class="dt-mon"></span><span class="dt-count"></span>';
+            btn.querySelector('.dt-wd').textContent = bl.getAttribute('data-wd');
+            btn.querySelector('.dt-num').textContent = bl.getAttribute('data-num');
+            btn.querySelector('.dt-mon').textContent = bl.getAttribute('data-mon');
+            btn.querySelector('.dt-count').textContent = n + ' repas';
+            tabsEl.appendChild(btn);
+            if (!first) { first = k; }
+            if (k === preferKey) { chosen = k; }
+          }
+          showDay(chosen || first);
+        }
+
+        tabsEl.addEventListener('click', function (e) {
+          var t = e.target.closest ? e.target.closest('.daytab') : null;
+          if (t) { showDay(t.getAttribute('data-date')); }
+        });
+        tabsEl.addEventListener('keydown', function (e) {
+          if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') { return; }
+          var tabs = Array.prototype.slice.call(tabsEl.querySelectorAll('.daytab'));
+          var cur = tabs.map(function (t) { return t.getAttribute('data-date'); }).indexOf(activeKey);
+          var nx = tabs[cur + (e.key === 'ArrowRight' ? 1 : -1)];
+          if (nx) { showDay(nx.getAttribute('data-date')); nx.focus(); e.preventDefault(); }
+        });
+        prev.addEventListener('click', function () { if (wi > 0) { showWeek(wi - 1); } });
+        next.addEventListener('click', function () { if (wi < weeks.length - 1) { showWeek(wi + 1); } });
+
+        weekbar.hidden = false;
+        tabsEl.hidden = false;
+        showWeek(wi, activeKey);
+      })();
+    </script>
+  </c:otherwise>
+</c:choose>

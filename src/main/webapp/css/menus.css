@@ -1,0 +1,161 @@
+/* =====================================================================
+   UniTicket - page Menus (navigation semaine / jour + cartes de repas)
+   Dépend de uniticket.css
+   ===================================================================== */
+
+/* ---------- Navigation par semaine ---------- */
+.weekbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--ink); color: #fff; border-radius: var(--radius-lg);
+  padding: 10px 12px; margin-bottom: 14px; box-shadow: var(--shadow-md);
+}
+.weekbar .wk-title { text-align: center; line-height: 1.25; }
+.weekbar .wk-title strong { display: block; font-size: 17px; }
+.weekbar .wk-title small { color: #b9c6d6; font-size: 13px; }
+.wk-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  font: inherit; font-weight: 600; font-size: 14px; color: #fff;
+  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 8px; padding: 9px 14px; cursor: pointer; transition: background .15s;
+}
+.wk-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .18); }
+.wk-btn:disabled { opacity: .35; cursor: default; }
+.wk-btn:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
+
+/* ---------- Navigation par jour : onglets en forme de coupon ---------- */
+.daytabs { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 12px; margin-bottom: 8px; scrollbar-width: thin; }
+.daytab {
+  flex: 1 0 96px; max-width: 160px; position: relative; text-align: center;
+  font: inherit; color: var(--ink); background: #fff;
+  border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 8px 9px;
+  cursor: pointer; transition: border-color .15s, box-shadow .15s;
+}
+.daytab:hover { border-color: var(--ink); }
+.daytab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.daytab .dt-wd { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+.daytab .dt-num { display: block; font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.5px; }
+.daytab .dt-mon { display: block; font-size: 12.5px; color: var(--muted); }
+.daytab .dt-count { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+.daytab.today::after {
+  content: "Aujourd\2019 hui"; position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+  background: var(--saffron); color: var(--ink); font-size: 11px; font-weight: 700;
+  padding: 1px 8px; border-radius: 99px; white-space: nowrap;
+}
+.daytab[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: var(--shadow-md); }
+.daytab[aria-selected="true"] .dt-wd,
+.daytab[aria-selected="true"] .dt-mon { color: #b9c6d6; }
+.daytab[aria-selected="true"] .dt-count { color: var(--saffron); }
+
+/* ---------- Jour ---------- */
+.day-block[hidden] { display: none; }
+.day-title { margin: 22px 0 14px; font-size: 20px; color: var(--ink); }
+.day-title::first-letter { text-transform: uppercase; }
+.js .day-title { margin-top: 10px; }
+
+.meals { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+
+/* ---------- Carte de repas ---------- */
+.meal {
+  display: flex; flex-direction: column; background: #fff;
+  border: 1.5px solid var(--line); border-radius: var(--radius-lg);
+  overflow: hidden; box-shadow: var(--shadow-sm); transition: box-shadow .15s;
+}
+.meal:hover { box-shadow: var(--shadow-md); }
+
+/* Visuel : la base ne fournit pas de photo, on affiche un visuel par type de repas */
+.meal-visual {
+  position: relative; height: 128px; display: grid; place-items: center; color: rgba(255, 255, 255, .92);
+  background: linear-gradient(135deg, var(--ink) 0%, var(--ink-soft) 100%);
+}
+.meal.DEJEUNER .meal-visual { background: linear-gradient(135deg, #1c3858 0%, #2f5d8f 100%); }
+.meal.DINER .meal-visual { background: linear-gradient(135deg, #0d1c30 0%, #1c3858 100%); }
+.meal-visual svg { width: 52px; height: 52px; opacity: .9; }
+.meal-visual .badge { position: absolute; left: 14px; top: 14px; }
+.meal-visual .price {
+  position: absolute; right: 0; bottom: 14px;
+  background: var(--saffron); color: var(--ink); font-weight: 700; font-size: 16px;
+  padding: 5px 14px 5px 16px; border-radius: 99px 0 0 99px; white-space: nowrap;
+}
+
+.meal-body { flex: 1; padding: 16px 18px 6px; }
+.meal-body h3 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.avail { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; color: var(--ok); }
+.avail::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.avail.low { color: var(--warn); }
+
+.meal-foot { display: flex; gap: 8px; align-items: center; padding: 14px 18px 18px; }
+.meal-foot form { margin: 0; flex: 1; }
+.meal-foot .btn { flex: 1; }
+.meal-foot form .btn { width: 100%; }
+
+/* Repas indisponible */
+.meal.sold-out { background: #f6f8fa; }
+.meal.sold-out .meal-visual { filter: grayscale(1) brightness(.85); }
+.meal.sold-out .meal-body h3 { color: var(--muted); }
+.meal.sold-out .avail { color: var(--danger); }
+.meal.sold-out .avail::before { background: var(--danger); }
+
+@media (max-width: 600px) {
+  .weekbar .wk-btn span { display: none; }
+  .meals { grid-template-columns: 1fr; }
+  .daytab { flex-basis: 84px; }
+}
+
+/* ---------- Photos, catégories, jour courant (ajouts) ---------- */
+.meal-visual { height: 150px; overflow: hidden; }
+.meal-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.meal-visual .badge, .meal-visual .price { z-index: 1; }
+.meal-visual .badge { box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+.meal-visual .price { box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+.meal-visual img + .badge + .fallback, .meal-visual img ~ .fallback { display: none; }
+
+.meal-group { margin-bottom: 22px; }
+.group-title { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font-size: 17px; font-weight: 700; color: var(--ink); padding-left: 12px; border-left: 4px solid var(--saffron); }
+.group-title.DEJEUNER { border-left-color: var(--saffron); }
+.group-title:not(.DEJEUNER) { border-left-color: var(--ink-soft); }
+.group-title span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.day-block.is-today .day-title::after {
+  content: "Aujourd\2019 hui"; margin-left: 10px; vertical-align: middle;
+  background: var(--saffron); color: var(--ink); font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px;
+}
+.day-title { font-size: 18px; font-weight: 700; margin: 14px 0 14px; color: var(--ink); }
+.meals { grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); }
+
+/* ---------- Formulaire d'ajout / modification d'un menu ---------- */
+.lead { margin: 0; color: var(--muted); max-width: 70ch; line-height: 1.5; }
+.menu-form { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.fcard { background: #fff; border: 1.5px solid var(--line); border-radius: var(--radius-lg); padding: 22px; box-shadow: var(--shadow-sm); }
+.fcard-title { margin: 0 0 18px; font-size: 18px; color: var(--ink); padding-left: 12px; border-left: 4px solid var(--saffron); }
+.fcard-title .opt { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-left: 8px; }
+.frow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ffield { margin-bottom: 16px; }
+.ffield label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14.5px; color: var(--ink); }
+.ffield input, .ffield select {
+  width: 100%; height: 46px; padding: 0 14px; font: inherit; color: var(--text);
+  background: #fff; border: 1.5px solid var(--line); border-radius: 10px;
+}
+.ffield input:focus, .ffield select:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px rgba(37, 99, 235, .18); }
+
+.photo-preview {
+  position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; margin-bottom: 14px;
+  background: #eef2f6; border: 1.5px dashed var(--line); display: grid; place-items: center;
+}
+.photo-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photo-preview img[hidden] { display: none; }
+.photo-empty { display: grid; justify-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
+.file-btn {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 14.5px;
+  color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 8px; padding: 10px 16px;
+}
+.file-btn:hover { border-color: var(--ink); }
+.sr-only-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.sr-only-input:focus-visible + .fhelp, .file-btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+#photo:focus-visible ~ * { }
+.fhelp { margin: 10px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.ferror { margin: 10px 0 0; font-size: 14px; color: var(--danger); font-weight: 600; }
+.ferror[hidden] { display: none; }
+.check { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-size: 14.5px; color: var(--ink); cursor: pointer; }
+.form-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 10px; }
+
+@media (max-width: 900px) { .menu-form { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .frow { grid-template-columns: 1fr; } }
